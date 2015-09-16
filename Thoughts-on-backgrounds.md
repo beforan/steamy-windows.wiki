@@ -1,6 +1,7 @@
 We want certain styles of backgrounds to be achievable
 - Transparent
 - Solid colour fill
+- Four corner gradient (FF7)
 - Linear gradient
   - 2 colour edge to edge
   - 2 colour arbitrarily angled
