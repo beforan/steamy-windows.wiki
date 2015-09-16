@@ -33,25 +33,35 @@ This is done; we just return from Window:drawBackground() doing nothing. I don't
 
 ### Solid fill
 
-This could be done with any method, but some are bad / wasteful.
+This could be done with any method, but some seem bad / wasteful.
 
-#### Meshes
-Meshes alone don't seem worth it to instantiate on the fly for solid fills.
+#### Textured Quads or Meshes
 
-#### Textured Meshes or Quads
-Really? You want to create an image of a given colour and use that to texture the object rather than just setting it? There are times this is advantageous to performance of course (Doge vs Doge combines this idea with spritebatching for its tiles, but it's the spritebatching that's good and makes the one time image creation worth it)
-
-#### Filled Rects
-This is the current method, and it works. I assume meshes once generated are faster than rects, though? The problem with meshes is instancing - each instance of one mesh has the same vertex colours; you want different colours / texture then you need a new mesh.
+Wasteful without spritebatching, and we aren't drawing enough rects to warrant spritebatching.
 
 #### Fragment Shaders
-You could combine the use of fragment shaders with meshes, by using any pre-existing mesh (saving the need to instantiate a new one for the desired colour) then override the vertex colours with a customised fragment shader? This sounds good, actually. Though more complex than filled rects. But if we're using meshes elsewhere (we will be), then there's scope for code reuse anyway.
 
-Are there performance concerns with the fragment shader, though? Do we specify a new shader (with hardcoded colour)? Or do we provide a generic colour fill shader and pass the colour as a param (CPU - GPU communication is expensive)? Experimentation needed with this method.
+While viable to cause a fill regardless of the object's other rules about colour, this is likely inefficient and/or annoying to code. If you use a single shader and have to update the GPU with the colour, it's inefficient. If you have to create a new shader everytime you create a new colour, it's annoying to code, and potentially inefficient (depending how often you change colour and how many windows you're drawing, so not likely to cause us any issues)
 
-I'm thinking we create new shaders with hardcoded colours (expensive...), and then use these shaders with setShader() (not expensive, and therefore better than passing the colour param, which is).
-Then the question becomes is creating new shaders on the fly when needed as expensive as new meshes? Is it worth it over that, or even over filled rects?
+#### Filled Rects
 
-The shader method could be made more efficient if you batched same-colour windows for drawing, but drawing order defines z-order, so this may not be possible.
+This works fine, and performance shouldn't be an issue at the number of windows we're likely to be drawing. However, This method ONLY deals with this one background style.
 
-Are we really likely to have enough windows on screen at the same time with enough different colours to ever make this inefficient, anyway? It's not like Doge vs Doge's tilemap. (also, would that be faster with meshes?! an experiment!)
+#### Filled / Per-Vertex Meshes
+
+Setting per-Vertex colours for a fill seems irritating to code, but Love has a shortcut; Meshes for whom all vertices are white (255, 255, 255, 255) adopt the current global colour set by lvoe.graphics.setColor(). So we can have a filled mesh in a very similar manner to a filled rect.
+
+Performance testing shows filled meshes are faster than filled rects.
+
+Also meshes in general are usable for more background styles (e.g. They are the BEST way to do FF7-style 4-corner gradients, and probably a good way (with Fragment Shaders) to achieve all the gradient styles, and some texturing styles)
+
+**Winner: Filled Meshes**
+
+So, we keep a single small white mesh around permanently to use for ALL solid filled windows (scale them upon drawing)
+
+### Four Corner Gradient (FF7 Style)
+
+Per-Vertex Coloured Meshes. No contest. The Default Vertex shader even does interpolation for us; we literally just set the vertex colours. Meshes, so presets are viable and in fact encouraged.
+
+Users of the library should create gradient presets, and we should COPY to an "in-use" mesh, as that can then be customised in real-time using Mesh:setVertex()
+
