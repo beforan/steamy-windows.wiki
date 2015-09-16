@@ -48,3 +48,10 @@ This is the current method, and it works. I assume meshes once generated are fas
 You could combine the use of fragment shaders with meshes, by using any pre-existing mesh (saving the need to instantiate a new one for the desired colour) then override the vertex colours with a customised fragment shader? This sounds good, actually. Though more complex than filled rects. But if we're using meshes elsewhere (we will be), then there's scope for code reuse anyway.
 
 Are there performance concerns with the fragment shader, though? Do we specify a new shader (with hardcoded colour)? Or do we provide a generic colour fill shader and pass the colour as a param (CPU - GPU communication is expensive)? Experimentation needed with this method.
+
+I'm thinking we create new shaders with hardcoded colours (expensive...), and then use these shaders with setShader() (not expensive, and therefore better than passing the colour param, which is).
+Then the question becomes is creating new shaders on the fly when needed as expensive as new meshes? Is it worth it over that, or even over filled rects?
+
+The shader method could be made more efficient if you batched same-colour windows for drawing, but drawing order defines z-order, so this may not be possible.
+
+Are we really likely to have enough windows on screen at the same time with enough different colours to ever make this inefficient, anyway? It's not like Doge vs Doge's tilemap. (also, would that be faster with meshes?! an experiment!)
